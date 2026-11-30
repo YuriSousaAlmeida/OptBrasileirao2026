@@ -10,6 +10,7 @@ typedef struct{
     int matJogos[NUM_TIMES][NUM_RODADAS];
     int confrontos[NUM_TIMES][NUM_TIMES];
     int locAtual[NUM_TIMES];
+    int violacoes;
     float fo;
 } brasileirao;
 
@@ -20,5 +21,8 @@ void imprimirMatJogos(brasileirao *brStruct);
 void imprimirMatConfrontos(brasileirao *brStruct);
 void gerarAleatoria(brasileirao *brStruct);
 void calcularFo(brasileirao *brStruct);
+void GRASP(brasileirao *brStruct);
+void gerarVizinho(brasileirao *brStruct, int rodada, int linha);
+void buscaLocal(brasileirao *brStruct);
 
 #endif
