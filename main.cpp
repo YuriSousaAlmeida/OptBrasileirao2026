@@ -14,7 +14,7 @@ int main()
      brasileirao brasileirao2026;
     memset(brasileirao2026.confrontos, 0, sizeof(brasileirao2026.confrontos));
 
-    gerarAleatoria(&brasileirao2026);
+    gerarAleatoriaGulosa(&brasileirao2026);
     imprimirMatConfrontos(&brasileirao2026);
     printf("");
     printf("");
@@ -49,18 +49,12 @@ void guardarDistancias(char *arq){
     }
 
     fclose(arquivo);
-
-    /*printf("Matriz do csv em memoria\n");
-    for (int i = 0; i < 20; i++) {
-        for (int j = 0; j < 20; j++) {
-            printf("%8.2f ", matrizDistancia[i][j]);
-        }
-        printf("\n");
-    }*/
 }
 
-void gerarAleatoria(brasileirao *brStruct){
+void gerarAleatoriaGulosa(brasileirao *brStruct){
     reinicio:
+    int locAtual[NUM_TIMES];
+    int seqMando[NUM_TIMES]={0};
     int vetBase[NUM_TIMES]={0};
     int vetAuxTimes[NUM_TIMES]={0};
     int vetSolucaoTemp[NUM_TIMES];
@@ -72,6 +66,7 @@ void gerarAleatoria(brasileirao *brStruct){
 
     for(int i=0; i<NUM_TIMES; i++){
         vetBase[i]=i;
+        locAtual[i]=i;
     }
 
     for(int coluna = 0; coluna < (NUM_RODADAS/2)  ; coluna++) {
@@ -95,32 +90,57 @@ void gerarAleatoria(brasileirao *brStruct){
                 goto inicio;
             }
 
-            if(vetAuxTimes[num] == -1){ // Se ja foi sorteado
+            if(vetAuxTimes[num] == -1){
                 goto volta;
             }
 
-            if(((linha%2)!=0)){ // Linhas impares
-            if((brStruct->confrontos[vetSolucaoTemp[linha-1]][num])!=0)goto volta;
-            brStruct->locAtual[num]=vetSolucaoTemp[linha-1];
-            }else{              // Linhas pares
-                brStruct->locAtual[num]=num;
+            if(((linha%2)!=0)){
+                int timeA = vetSolucaoTemp[linha-1];
+                if((brStruct->confrontos[timeA][num])!=0)goto volta;
+                float custoA = matrizDistancia[locAtual[timeA]][timeA] + matrizDistancia[locAtual[num]][timeA];
+                if(seqMando[timeA]>=2) custoA += 50000.0f;
+                if(seqMando[num]<=-2) custoA += 50000.0f;
+                float custoNum = matrizDistancia[locAtual[num]][num] + matrizDistancia[locAtual[timeA]][num];
+                if(seqMando[num]>=2) custoNum += 50000.0f;
+                if(seqMando[timeA]<=-2) custoNum += 50000.0f;
+                if(custoA < custoNum || (custoA == custoNum && (rand()%2 == 0))){
+                    vetSolucaoTemp[linha-1]=timeA;
+                    vetSolucaoTemp[linha]=num;
+                }else{
+                    vetSolucaoTemp[linha-1]=num;
+                    vetSolucaoTemp[linha]=timeA;
+                }
+            }else{
+                vetSolucaoTemp[linha]=num;
             }
 
-            vetSolucaoTemp[linha]=num;
-            vetAuxTimes[num] = -1; // Tira a possibilidade de sortear novamente
+            vetAuxTimes[num] = -1;
 
         }
 
         for(int linha = 0; linha < NUM_TIMES; linha++){
-            brStruct->matJogos[linha][coluna]=vetSolucaoTemp[linha];     // Set solucao na matriz de jogos
-            brStruct->matJogos[linha][coluna+(NUM_RODADAS/2)]=vetSolucaoTemp[linha];  // Espelhamento na matriz de jogos (desordenado)
+            brStruct->matJogos[linha][coluna]=vetSolucaoTemp[linha];
+            brStruct->matJogos[linha][coluna+(NUM_RODADAS/2)]=vetSolucaoTemp[linha];
             if((linha%2)!=0){
-                brStruct->confrontos[brStruct->matJogos[linha][coluna]][brStruct->matJogos[linha-1][coluna]]++;
-                brStruct->confrontos[brStruct->matJogos[linha-1][coluna]][brStruct->matJogos[linha][coluna]]++;
+                int mandante = brStruct->matJogos[linha-1][coluna];
+                int visitante = brStruct->matJogos[linha][coluna];
+
+                brStruct->confrontos[visitante][mandante]++;
+                brStruct->confrontos[mandante][visitante]++;
+                locAtual[mandante]=mandante;
+                locAtual[visitante]=mandante;
+                if(seqMando[mandante]>0){
+                    seqMando[mandante]++;
+                }else{
+                    seqMando[mandante]=1;
+                }
+                if(seqMando[visitante]<0){
+                    seqMando[visitante]--;
+                }else{
+                    seqMando[visitante]=-1;
+                }
             }
         }
-
-        //printf("Fim da rodada: %d\n", coluna);
     }
 
     for(int coluna = NUM_RODADAS/2; coluna < NUM_RODADAS  ; coluna++){  // Espelho do returno
@@ -130,7 +150,6 @@ void gerarAleatoria(brasileirao *brStruct){
             brStruct->matJogos[linha][coluna]= numAux;
         }
     }
-
 }
 
 void imprimirMatJogos(brasileirao *brStruct){
@@ -177,22 +196,23 @@ void imprimirMatConfrontos(brasileirao *brStruct){
 
 void calcularFo(brasileirao *brStruct){
     int seqMando[NUM_TIMES]={0};
+    int locAtual[NUM_TIMES];
     brStruct->violacoes=0;
     brStruct->fo=0;
 
     for(int i=0; i<NUM_TIMES; i++){
-        brStruct->locAtual[i]=i;
+        locAtual[i]=i;
     }
 
     for(int i=0; i<NUM_RODADAS; i++){
         for(int j=0; j<NUM_TIMES; j+=2){
             int mandante=brStruct->matJogos[j][i];
             int visitante=brStruct->matJogos[j+1][i];
-            brStruct->fo+=matrizDistancia[brStruct->locAtual[mandante]][mandante];
-            brStruct->locAtual[mandante]=mandante;
+            brStruct->fo+=matrizDistancia[locAtual[mandante]][mandante];
+            locAtual[mandante]=mandante;
 
-            brStruct->fo+=matrizDistancia[brStruct->locAtual[visitante]][mandante];
-            brStruct->locAtual[visitante]=mandante;
+            brStruct->fo+=matrizDistancia[locAtual[visitante]][mandante];
+            locAtual[visitante]=mandante;
 
             // mandante
 
@@ -272,21 +292,20 @@ void buscaLocal(brasileirao *brStruct){
 }
 
 void GRASP(brasileirao *brStruct){
+    time_t inicio = time(NULL);
     brasileirao solAtual;
-    int maxIter = 50;
+    int iteracoes=0;
+    double tempoMax=300;
 
-    solAtual = *brStruct;
-    buscaLocal(&solAtual);
-    if(solAtual.fo < brStruct->fo) {
-        *brStruct = solAtual;
-    }
-
-    for(int i = 1; i < maxIter; i++) {
-        gerarAleatoria(&solAtual);
+    while(difftime(time(NULL),inicio)<tempoMax) {
+        gerarAleatoriaGulosa(&solAtual);
         calcularFo(&solAtual);
         buscaLocal(&solAtual);
+
         if(solAtual.fo < brStruct->fo) {
-            *brStruct = solAtual;
+            memcpy(brStruct, &solAtual, sizeof(brasileirao));
         }
+        iteracoes++;
     }
+    printf("quantidade de interacoes nos 5m: %d\n", iteracoes);
 }
