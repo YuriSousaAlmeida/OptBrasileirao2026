@@ -9,9 +9,9 @@ int main()
 {
     srand(time(NULL));
 
-    guardarDistancias("C:\\Users\\Yuri\\Desktop\\pastaGit\\TrabalhoDoBrasileirao\\matDist.csv");
+    guardarDistancias("C:\\Users\\Yuri\\Desktop\\Metodos\\Projects\\TrabalhoOptBrasileirao\\matDist.csv");
 
-    brasileirao brasileirao2026;
+     brasileirao brasileirao2026;
     memset(brasileirao2026.confrontos, 0, sizeof(brasileirao2026.confrontos));
 
     gerarAleatoria(&brasileirao2026);
@@ -19,17 +19,6 @@ int main()
     printf("");
     printf("");
     imprimirMatJogos(&brasileirao2026);
-
-    for(int i=0; i<NUM_TIMES; i++){
-        if(i==0) printf("Times:\n");
-        printf("%d\n", brasileirao2026.locAtual[i]);
-    }
-
-    for(int i=0; i<NUM_TIMES; i++){
-        for(int j=0; j<NUM_TIMES; j++){
-            printf("%f  ", matrizDistancia[i][j]);
-        } printf("\n");
-    }
 
     calcularFo(&brasileirao2026);
     printf("ANTES:\n");
@@ -61,7 +50,7 @@ void guardarDistancias(char *arq){
 
     fclose(arquivo);
 
-    /*printf("Matriz do csv em mem�ria\n");
+    /*printf("Matriz do csv em memoria\n");
     for (int i = 0; i < 20; i++) {
         for (int j = 0; j < 20; j++) {
             printf("%8.2f ", matrizDistancia[i][j]);
@@ -301,4 +290,3 @@ void GRASP(brasileirao *brStruct){
         }
     }
 }
-
